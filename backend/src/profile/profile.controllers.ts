@@ -26,13 +26,16 @@ export const updateProfile = asyncHandler(async (req, res) => {
     return;
   }
 
-  const { phone, pancardNumber, dateOfBirth } = req.body;
+  const { phone, pancardNumber, dateOfBirth, vehicleNumber } = req.body;
 
-  const updatedProfile = await profileService.updateProfile(userId, {
-    phone,
-    pancardNumber,
-    dateOfBirth
-  });
+  // Only touch fields the caller actually sent.
+  const update: Record<string, string> = {};
+  if (phone !== undefined) update.phone = phone;
+  if (pancardNumber !== undefined) update.pancardNumber = pancardNumber;
+  if (dateOfBirth !== undefined) update.dateOfBirth = dateOfBirth;
+  if (vehicleNumber !== undefined) update.vehicleNumber = vehicleNumber;
+
+  const updatedProfile = await profileService.updateProfile(userId, update);
 
   res.json(createResponse(updatedProfile, "Profile updated successfully"));
 });

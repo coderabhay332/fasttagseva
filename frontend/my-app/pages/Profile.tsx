@@ -5,6 +5,7 @@ import type { ProfileData } from '../services/profile';
 import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
 import Card, { CardBody, CardHeader } from '../components/ui/Card';
+import { isValidVehicleNumber, normalizeVehicleNumber, VEHICLE_ERROR } from '../utils/vehicle';
 
 const Profile: React.FC = () => {
   const navigate = useNavigate();
@@ -12,6 +13,7 @@ const Profile: React.FC = () => {
     phone: '',
     pancardNumber: '',
     dateOfBirth: '',
+    vehicleNumber: '',
   });
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
@@ -29,6 +31,7 @@ const Profile: React.FC = () => {
             phone: response.data.phone || '',
             pancardNumber: response.data.pancardNumber || '',
             dateOfBirth: response.data.dateOfBirth || '',
+            vehicleNumber: response.data.vehicleNumber || '',
           });
         }
       } catch (error: any) {
@@ -51,11 +54,18 @@ const Profile: React.FC = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setLoading(true);
     setMessage(null);
 
+    const vehicleNumber = normalizeVehicleNumber(formData.vehicleNumber || '');
+    if (vehicleNumber && !isValidVehicleNumber(vehicleNumber)) {
+      setMessage({ type: 'error', text: VEHICLE_ERROR });
+      return;
+    }
+
+    setLoading(true);
     try {
-      const response = await profileService.updateProfile(formData);
+      const response = await profileService.updateProfile({ ...formData, vehicleNumber });
+      setFormData(prev => ({ ...prev, vehicleNumber }));
       setMessage({ 
         type: 'success', 
         text: 'Profile updated successfully! You can now create Fastag applications.' 
@@ -222,7 +232,7 @@ const Profile: React.FC = () => {
           <div className="lg:col-span-2">
             <Card className="shadow-elegant-lg">
               <CardHeader>
-                Personal Information
+                Your details
               </CardHeader>
               <CardBody>
                 <form onSubmit={handleSubmit} className="space-y-6">
@@ -239,6 +249,25 @@ const Profile: React.FC = () => {
                       </svg>
                     }
                   />
+
+                  {/* Vehicle number */}
+                  <Input
+                    type="text"
+                    name="vehicleNumber"
+                    label="Vehicle Number"
+                    value={formData.vehicleNumber}
+                    onChange={e => setFormData(prev => ({ ...prev, vehicleNumber: normalizeVehicleNumber(e.target.value).slice(0, 12) }))}
+                    placeholder="e.g. MH12AB1234"
+                    autoCapitalize="characters"
+                    icon={
+                      <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 17h8M8 17a2 2 0 11-4 0 2 2 0 014 0zm8 0a2 2 0 104 0 2 2 0 00-4 0zM3 11l2-6h14l2 6M3 11v6h18v-6M3 11h18" />
+                      </svg>
+                    }
+                  />
+                  <p className="-mt-4 text-xs text-gray-500">
+                    The registration number of your vehicle. Engine and chassis numbers are taken from your RC, so you do not need to enter them.
+                  </p>
 
                   <Input
                     type="text"

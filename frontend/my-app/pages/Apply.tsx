@@ -65,7 +65,7 @@ export default function Apply() {
 
   // Hand off to auth. Onboarding is the post-login destination; it rehydrates
   // the draft we just saved. If the visitor is already logged in, skip auth.
-  const goToAuth = (path: "/signup" | "/login") => {
+  const goToAuth = (path: "/register" | "/login") => {
     persist();
     if (accessToken) {
       navigate("/onboarding");
@@ -210,7 +210,7 @@ export default function Apply() {
             </div>
 
             <button
-              onClick={() => goToAuth("/signup")}
+              onClick={() => goToAuth("/register")}
               className="group mb-3 flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-slate-900 bg-yellow-400 px-6 py-4 text-lg font-bold text-slate-900 shadow-[5px_5px_0_0_#0F172A] transition-transform hover:-translate-y-1 active:translate-y-0"
             >
               Create account &amp; continue

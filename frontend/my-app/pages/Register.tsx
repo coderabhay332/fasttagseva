@@ -2,15 +2,15 @@ import React, { useState } from 'react';
 import { CarFront } from 'lucide-react';
 import { useAppDispatch, useAppSelector } from '../stores';
 import { signupThunk } from '../stores/slices/authSlice';
-import { Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { Navigate, useLocation } from 'react-router-dom';
 import Card, { CardBody, CardHeader } from '../components/ui/Card';
 import Input from '../components/ui/Input';
 import Button from '../components/ui/Button';
 
 interface FormData {
 	name: string;
-	email: string;
 	phone: string;
+	email: string;
 	password: string;
 	confirmPassword: string;
 }
@@ -23,17 +23,18 @@ interface FormErrors {
 	confirmPassword?: string;
 }
 
-export default function Signup() {
+export default function Register() {
 	const dispatch = useAppDispatch();
 	const auth = useAppSelector(s => s.auth);
-	const navigate = useNavigate();
 	const location = useLocation();
-	const from = (location.state as any)?.from?.pathname || '/onboarding';
+	// A visitor coming from the public /apply page is sent back to onboarding;
+	// everyone else lands on "/", which routes to their dashboard.
+	const from = (location.state as any)?.from?.pathname || '/';
 
 	const [formData, setFormData] = useState<FormData>({
 		name: '',
-		email: '',
 		phone: '',
+		email: '',
 		password: '',
 		confirmPassword: ''
 	});
@@ -56,18 +57,16 @@ export default function Signup() {
 			errors.name = 'Name must be a string';
 		}
 
-		// Email validation
-		if (!formData.email.trim()) {
-			errors.email = 'Email is required';
-		} else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
-			errors.email = 'Email must be valid';
+		// Mobile number is the login ID
+		if (!formData.phone.trim()) {
+			errors.phone = 'Mobile number is required';
+		} else if (!/^\d{10}$/.test(formData.phone.trim())) {
+			errors.phone = 'Mobile number must be 10 digits';
 		}
 
-		// Phone validation
-		if (!formData.phone.trim()) {
-			errors.phone = 'Phone number is required';
-		} else if (!/^\d{10}$/.test(formData.phone.trim())) {
-			errors.phone = 'Phone must be 10 digits';
+		// Email is optional, but must be valid when given
+		if (formData.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email.trim())) {
+			errors.email = 'Email must be valid';
 		}
 
 		// Password validation
@@ -103,20 +102,16 @@ export default function Signup() {
 			return;
 		}
 
-		const res = await dispatch(signupThunk(formData));
-		if ((res as any).type?.endsWith('fulfilled')) {
-			const payload: any = (res as any).payload || {};
-			const gotToken = payload.accessToken || payload.token || payload?.tokens?.accessToken;
-			// Backend may not issue a token on signup. If it did, go to the app;
-			// otherwise send the user to login to authenticate.
-			setTimeout(() => {
-				if (gotToken) {
-					navigate(from, { replace: true });
-				} else {
-					navigate('/login', { replace: true, state: { from } });
-				}
-			}, 1500);
-		}
+		// The backend signs the new user in and returns tokens. Once the store
+		// holds the access token, the `auth.accessToken` guard above redirects
+		// declaratively (same pattern as Login), so no manual navigate() here.
+		await dispatch(signupThunk({
+			name: formData.name.trim(),
+			phone: formData.phone.trim(),
+			email: formData.email.trim() || undefined,
+			password: formData.password,
+			confirmPassword: formData.confirmPassword,
+		}));
 	};
 
 	return (
@@ -166,26 +161,12 @@ export default function Signup() {
 							/>
 							
 							<Input 
-								label="Email Address"
-								placeholder="Enter your email" 
-								type="email" 
-								value={formData.email} 
-								onChange={e => handleInputChange('email', e.target.value)}
-								error={formErrors.email}
-								icon={
-									<svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-										<path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 12a4 4 0 10-8 0 4 4 0 008 0zm0 0v1.5a2.5 2.5 0 005 0V12a9 9 0 10-9 9m4.5-1.206a8.959 8.959 0 01-4.5 1.207" />
-									</svg>
-								}
-								required
-							/>
-							
-							<Input 
-								label="Phone Number"
-								placeholder="Enter 10-digit phone number" 
+								label="Mobile Number"
+								placeholder="Enter 10-digit mobile number" 
 								type="tel" 
+								inputMode="numeric"
 								value={formData.phone} 
-								onChange={e => handleInputChange('phone', e.target.value)}
+								onChange={e => handleInputChange('phone', e.target.value.replace(/\D/g, '').slice(0, 10))}
 								error={formErrors.phone}
 								icon={
 									<svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -193,6 +174,20 @@ export default function Signup() {
 									</svg>
 								}
 								required
+							/>
+
+							<Input 
+								label="Email Address (optional)"
+								placeholder="Enter your email" 
+								type="email" 
+								value={formData.email} 
+								onChange={e => handleInputChange('email', e.target.value)}
+								error={formErrors.email}
+								icon={
+									<svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+										<path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+									</svg>
+								}
 							/>
 							
 							<Input 

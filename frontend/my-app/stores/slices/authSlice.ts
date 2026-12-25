@@ -2,10 +2,11 @@ import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import type { PayloadAction } from '@reduxjs/toolkit';
 import api from '../../services/api';
 import { disconnectSocket } from '../../services/socket';
+import { isTokenExpired } from '../../services/token';
 
 interface AuthState {
 	accessToken: string | null;
-	user: { id: string; email: string; role: 'USER' | 'ADMIN'; name?: string; phone?: string } | null;
+	user: { id: string; email?: string; role: 'USER' | 'ADMIN'; name?: string; phone?: string } | null;
 	loading: boolean;
 	error: string | null;
 	success: string | null;
@@ -14,14 +15,26 @@ interface AuthState {
 const initialState: AuthState = (() => {
 	try {
 		const stored = localStorage.getItem('auth');
-		if (stored) return { ...JSON.parse(stored), loading: false, error: null } as AuthState;
+		if (stored) {
+			const parsed = JSON.parse(stored) as Partial<AuthState>;
+			// A persisted access token may have expired since it was written
+			// (access tokens live 1 day). Rehydrating a stale token would make
+			// route guards treat the user as logged in and then fire API calls
+			// the backend rejects with "Invalid token". Drop it so the user is
+			// prompted to log in again instead.
+			if (parsed.accessToken && isTokenExpired(parsed.accessToken)) {
+				localStorage.removeItem('auth');
+				return { accessToken: null, user: null, loading: false, error: null, success: null };
+			}
+			return { ...parsed, loading: false, error: null } as AuthState;
+		}
 	} catch {}
 	return { accessToken: null, user: null, loading: false, error: null, success: null };
 })();
 
 export const loginThunk = createAsyncThunk(
 	'auth/login',
-	async (payload: { email: string; password: string }, { rejectWithValue }) => {
+	async (payload: { phone: string; password: string }, { rejectWithValue }) => {
 		try {
 			const res = await api.post('/users/login', payload);
 			// Assuming backend sets response structure: { data: { accessToken, refreshToken, user } }
@@ -34,7 +47,7 @@ export const loginThunk = createAsyncThunk(
 
 export const signupThunk = createAsyncThunk(
 	'auth/signup',
-	async (payload: { name: string; email: string; phone: string; password: string; confirmPassword: string }, { rejectWithValue }) => {
+	async (payload: { name: string; phone: string; email?: string; password: string; confirmPassword: string }, { rejectWithValue }) => {
 		try {
 			const res = await api.post('/users/create', payload);
 			return res.data?.data ?? res.data;
@@ -107,7 +120,7 @@ const authSlice = createSlice({
 			})
 			.addCase(signupThunk.fulfilled, (state, action: PayloadAction<any>) => {
 				state.loading = false;
-				state.success = 'Registration successful! Welcome to Fastag!';
+				state.success = 'Registration successful! Welcome to FASTagSeva!';
 				// Backend `create` may return just the user (no tokens) or
 				// { accessToken, refreshToken, user }. Support both.
 				const payload = action.payload || {};

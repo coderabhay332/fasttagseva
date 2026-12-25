@@ -9,6 +9,8 @@ import { useTransactionSocket } from '../hooks/use-transaction-socket';
 import { toast } from 'sonner';
 import Card, { CardBody, CardHeader, CardFooter } from '../components/ui/Card';
 import Input from '../components/ui/Input';
+import Select from '../components/ui/Select';
+import { normalizeVehicleNumber, isValidVehicleNumber } from '../utils/vehicle';
 import Button from '../components/ui/Button';
 import Stepper from '../components/ui/Stepper';
 import PaymentOptionCard from '../components/PaymentOptionCard';
@@ -27,6 +29,9 @@ import {
 	FileText,
 	Bell,
 	XCircle,
+	Wallet,
+	LifeBuoy,
+	CheckCircle2,
 } from 'lucide-react';
 
 // A flow this light only needs three real steps. FASTagSeva takes over once
@@ -50,14 +55,32 @@ const SERVICES = [
 	{ value: 'BLACKLIST_HOTLIST', label: 'Blacklist / Hotlist', hint: 'Resolve a blacklisted tag', icon: ShieldAlert },
 	{ value: 'VRN_UPDATE', label: 'VRN Update', hint: 'Update vehicle registration number', icon: FileText },
 	{ value: 'E_NOTICE', label: 'E-Notice', hint: 'E-Notice related assistance', icon: Bell },
-	{ value: 'TAG_CLOSURE', label: 'Tag Closure', hint: 'Close an existing FASTag', icon: XCircle },
+	{ value: 'TAG_CLOSURE', label: 'Tag Closure / Surrender', hint: 'Close or surrender an existing FASTag', icon: XCircle },
+	{ value: 'RECHARGE_ISSUE', label: 'Recharge / Balance Issue', hint: 'Money deducted or balance not updated', icon: Wallet },
+	{ value: 'OTHER_SERVICE', label: 'Other FASTag Service', hint: 'Anything else about your FASTag', icon: LifeBuoy },
 ] as const;
 
 type ServiceValue = (typeof SERVICES)[number]['value'];
 
+// Dropdown options copied from the forms on fastagseva.in so both channels
+// collect the same values (the backend validates against the same lists).
+const VEHICLE_TYPES = [
+	'Car, Jeep, Van, Tata ACE / Similar',
+	'LCV, Bus, Truck, Lorry,Hcv',
+] as const;
+
+const FASTAG_PROVIDERS = ['IDFC', 'SBI', 'BAJAJ', 'AXIS', 'BLACKBUCK BOSS', 'ICICI', 'LIVQUICK'] as const;
+
+// Services where the website asks for vehicle type and FASTag provider.
+const TAG_SERVICES: ServiceValue[] = ['NEW_FASTAG', 'REPLACEMENT_FASTAG', 'COMMERCIAL_FASTAG'];
+
+// Payment-fee bank keyed by provider, where we have a price for it.
+const PROVIDER_TO_BANK: Record<string, string> = { SBI: 'SBI', IDFC: 'IDFC', AXIS: 'Axis' };
+
 const BANK_PRICING: Record<string, number> = {
 	SBI: 400,
 	IDFC: 500,
+	ICICI: 400,
 	LivQuick: 400,
 	Axis: 500,
 };
@@ -86,6 +109,8 @@ export default function Onboarding() {
 	// Step 1 — details
 	const [phone, setPhone] = useState(draft.phone || '');
 	const [vehicle, setVehicle] = useState(draft.vehicle || '');
+	const [vehicleType, setVehicleType] = useState<string>('');
+	const [fastagProvider, setFastagProvider] = useState<string>('');
 	const [notes, setNotes] = useState('');
 
 	// Step 2 — payment
@@ -131,7 +156,11 @@ export default function Onboarding() {
 			try {
 				const res = await profileService.getProfile();
 				const p = res?.data;
-				if (p) setPhone((v) => v || p.phone || '');
+				if (p) {
+					setPhone((v) => v || p.phone || '');
+					// Vehicle saved on the Profile page, unless the visitor already typed one.
+					setVehicle((v) => v || p.vehicleNumber || '');
+				}
 			} catch {}
 		})();
 	}, []);
@@ -148,6 +177,8 @@ export default function Onboarding() {
 				if (data) {
 					setServiceType((v) => v || (data.serviceType as ServiceValue) || '');
 					setVehicle((v) => v || data.vehicle || '');
+					setVehicleType((v) => v || data.vehicleType || '');
+					setFastagProvider((v) => v || data.fastagProvider || '');
 					setNotes((v) => v || data.notes || '');
 				}
 			} catch {}
@@ -222,12 +253,22 @@ export default function Onboarding() {
 		if (!serviceType) return setError('Please pick a service first.');
 		if (!vehicle.trim()) return setError('Vehicle number is required.');
 		if (!PHONE_RE.test(phone.trim())) return setError('Enter a valid 10-digit mobile number.');
+		const needsTagDetails = TAG_SERVICES.includes(serviceType);
+		if (needsTagDetails && !vehicleType) return setError('Please select your vehicle type.');
+		if (needsTagDetails && !fastagProvider) return setError('Please select a FASTag provider.');
 		setBusy(true);
 		try {
-			// Keep the phone on the profile so payment & staff have it.
+			// Keep the phone (and vehicle, when it looks valid) on the profile so
+			// payment, staff and the next request have them.
 			try {
-				await profileService.updateProfile({ phone: phone.trim() });
+				await profileService.updateProfile({
+					phone: phone.trim(),
+					...(isValidVehicleNumber(vehicle) ? { vehicleNumber: normalizeVehicleNumber(vehicle) } : {}),
+				});
 			} catch {}
+			// Default the fee bank to the chosen provider when we have a price for it.
+			const mappedBank = PROVIDER_TO_BANK[fastagProvider];
+			if (mappedBank) setBank(mappedBank);
 
 			if (appId) {
 				goNext();
@@ -237,6 +278,7 @@ export default function Onboarding() {
 				createApplicationThunk({
 					serviceType,
 					vehicle: vehicle.trim().toUpperCase(),
+					...(needsTagDetails ? { vehicleType, fastagProvider } : {}),
 					notes: notes.trim() || undefined,
 				})
 			);
@@ -349,6 +391,33 @@ export default function Onboarding() {
 								value={vehicle}
 								onChange={(e) => setVehicle(e.target.value.toUpperCase())}
 							/>
+							{TAG_SERVICES.includes(serviceType as ServiceValue) && (
+								<>
+									<Select
+										label="Vehicle type"
+										value={vehicleType}
+										onChange={(e) => setVehicleType(e.target.value)}
+									>
+										<option value="" disabled>--- Select Choice ---</option>
+										{VEHICLE_TYPES.map((t) => (
+											<option key={t} value={t}>{t}</option>
+										))}
+									</Select>
+									<Select
+										label="FASTag provider"
+										value={fastagProvider}
+										onChange={(e) => setFastagProvider(e.target.value)}
+									>
+										<option value="" disabled>--- Select Choice ---</option>
+										{FASTAG_PROVIDERS.map((p) => (
+											<option key={p} value={p}>{p}</option>
+										))}
+									</Select>
+									<p className="-mt-2 text-xs text-slate-500">
+										FASTag need not be from your bank. Choose any FASTag provider you prefer.
+									</p>
+								</>
+							)}
 							<Input
 								label="Mobile number"
 								placeholder="10-digit number"
@@ -455,6 +524,19 @@ export default function Onboarding() {
 								<PartyPopper className="h-8 w-8 text-slate-900" strokeWidth={2.5} />
 							</span>
 							<h2 className="font-display text-3xl font-extrabold text-slate-900">Request received!</h2>
+							<div
+								role="status"
+								className="mx-auto flex max-w-md items-start gap-3 rounded-xl border-2 border-emerald-600 bg-emerald-50 p-4 text-left text-sm text-emerald-900"
+							>
+								<CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />
+								<div>
+									<p className="font-semibold">Your application is complete.</p>
+									<p className="mt-0.5">
+										Payment is confirmed and your details are with our team.
+										{appId && <> Reference: <span className="font-mono font-semibold">{appId.slice(-8).toUpperCase()}</span></>}
+									</p>
+								</div>
+							</div>
 							<p className="mx-auto max-w-md text-slate-600">
 								{selectedService ? `Your ${selectedService.label} request is in.` : 'Your request is in.'}{' '}
 								Our team will reach out and handle the rest for you.

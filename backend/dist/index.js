@@ -22,6 +22,7 @@ const dotenv_1 = __importDefault(require("dotenv"));
 const error_handler_1 = __importDefault(require("./src/common/middleware/error.handler"));
 const database_services_1 = require("./src/common/services/database.services");
 const passport_jwt_services_1 = require("./src/common/services/passport-jwt.services");
+const socket_services_1 = require("./src/common/services/socket.services");
 const routes_1 = __importDefault(require("./src/routes"));
 const payment_webhook_1 = require("./src/payment/payment.webhook");
 // Load a local .env only for local development. On managed platforms
@@ -96,7 +97,10 @@ const initApp = () => __awaiter(void 0, void 0, void 0, function* () {
         console.log("Passport initialized");
         // Only start server if not in Vercel environment
         if (!process.env.VERCEL) {
-            http_1.default.createServer(app).listen(port, () => {
+            const server = http_1.default.createServer(app);
+            // Attach the Socket.IO server for real-time transaction notifications.
+            (0, socket_services_1.initSocket)(server);
+            server.listen(port, () => {
                 console.log("Server running on port", port);
             });
         }

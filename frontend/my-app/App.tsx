@@ -1,9 +1,9 @@
 import React from 'react'
-import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, useLocation, Navigate } from 'react-router-dom'
 import ProtectedRoute from './components/ProtectedRoute'
 import AdminRoute from './components/AdminRoute'
 import Login from './pages/Login'
-import Signup from './pages/Signup'
+import Register from './pages/Register'
 import ForgotPassword from './pages/ForgotPassword'
 import ResetPassword from './pages/ResetPassword'
 import CreateApplication from './pages/CreateApplication'
@@ -25,6 +25,18 @@ import DeliveryManagement from './pages/DeliveryManagement'
 import PrivacyPolicy from './pages/PrivacyPolicy'
 import ReturnPolicy from './pages/ReturnPolicy'
 import { Toaster } from 'sonner'
+import { useAppSelector } from './stores'
+
+// Landing is public, but a user who is already logged in should go straight to
+// their dashboard instead of the marketing page. Admins land on the admin
+// console; regular users on their applications list.
+function LandingOrDashboard() {
+  const { accessToken, user } = useAppSelector(s => s.auth);
+  if (accessToken) {
+    return <Navigate to={user?.role === 'ADMIN' ? '/admin' : '/my-application'} replace />;
+  }
+  return <Landing />;
+}
 
 function AppContent() {
   const location = useLocation();
@@ -43,11 +55,12 @@ function AppContent() {
         {!isLandingPage && <Navbar />}
         <Routes>
             <Route path="/login" element={<Login />} />
-            <Route path="/signup" element={<Signup />} />
+            <Route path="/register" element={<Register />} />
+            <Route path="/signup" element={<Navigate to="/register" replace />} />
             <Route path="/forgot-password" element={<ForgotPassword />} />
             <Route path="/reset-password" element={<ResetPassword />} />
-            <Route path="/" element={<Landing />} />
-            <Route path="/landing" element={<Landing />} />
+            <Route path="/" element={<LandingOrDashboard />} />
+            <Route path="/landing" element={<LandingOrDashboard />} />
             <Route path="/apply" element={<Apply />} />
             <Route path="/privacy-policy" element={<PrivacyPolicy />} />
             <Route path="/return-policy" element={<ReturnPolicy />} />

@@ -48,20 +48,30 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.updateDelivery = exports.getDelivery = exports.createDelivery = void 0;
 const deliveryService = __importStar(require("./delivery.services"));
 const express_async_handler_1 = __importDefault(require("express-async-handler"));
+const http_errors_1 = __importDefault(require("http-errors"));
+const response_helper_1 = require("../common/helper/response.helper");
 exports.createDelivery = (0, express_async_handler_1.default)((req, res) => __awaiter(void 0, void 0, void 0, function* () {
     var _a;
+    if (!((_a = req.user) === null || _a === void 0 ? void 0 : _a._id))
+        throw (0, http_errors_1.default)(401, "Unauthorized");
     const { orderId, deliveryAddress, trackingNumber } = req.body;
-    const delivery = yield deliveryService.createDelivery((_a = req.user) === null || _a === void 0 ? void 0 : _a._id, orderId, deliveryAddress, trackingNumber);
-    res.status(201).json(delivery);
+    const delivery = yield deliveryService.createDelivery(req.user._id, orderId, deliveryAddress, trackingNumber);
+    res.status(201).json((0, response_helper_1.createResponse)(delivery, "Delivery location saved successfully"));
 }));
 exports.getDelivery = (0, express_async_handler_1.default)((req, res) => __awaiter(void 0, void 0, void 0, function* () {
     var _a;
-    const delivery = yield deliveryService.getDelivery((_a = req.user) === null || _a === void 0 ? void 0 : _a._id);
-    res.status(200).json(delivery);
+    if (!((_a = req.user) === null || _a === void 0 ? void 0 : _a._id))
+        throw (0, http_errors_1.default)(401, "Unauthorized");
+    const delivery = yield deliveryService.getDelivery(req.user._id);
+    res.status(200).json((0, response_helper_1.createResponse)(delivery, "Deliveries fetched successfully"));
 }));
 exports.updateDelivery = (0, express_async_handler_1.default)((req, res) => __awaiter(void 0, void 0, void 0, function* () {
     var _a;
+    if (!((_a = req.user) === null || _a === void 0 ? void 0 : _a._id))
+        throw (0, http_errors_1.default)(401, "Unauthorized");
     const { orderId, deliveryAddress, trackingNumber } = req.body;
-    const delivery = yield deliveryService.updateDelivery((_a = req.user) === null || _a === void 0 ? void 0 : _a._id, orderId, deliveryAddress, trackingNumber);
-    res.status(200).json(delivery);
+    const delivery = yield deliveryService.updateDelivery(req.user._id, orderId, deliveryAddress, trackingNumber);
+    if (!delivery)
+        throw (0, http_errors_1.default)(404, "Delivery not found for this order");
+    res.status(200).json((0, response_helper_1.createResponse)(delivery, "Delivery location updated successfully"));
 }));

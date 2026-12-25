@@ -9,8 +9,8 @@ interface IApplication extends BaseSchema {
   userId: mongoose.Schema.Types.ObjectId;
   serviceType?: string;
   vehicle: string;
-  engineNumber?: string;
-  chasisNumber?: string;
+  vehicleType?: string;
+  fastagProvider?: string;
   notes?: string;
   status: ApplicationStatus;
   panImage: string;

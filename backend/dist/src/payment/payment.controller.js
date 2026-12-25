@@ -45,7 +45,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.getPaymentsByApplication = exports.getPaymentDetails = exports.listPayments = exports.checkOrderStatus = exports.createPayment = exports.testRazorpayConfig = void 0;
+exports.syncPayments = exports.getPaymentsByApplication = exports.getPaymentDetails = exports.listPayments = exports.checkOrderStatus = exports.createPayment = exports.testRazorpayConfig = void 0;
 const express_async_handler_1 = __importDefault(require("express-async-handler"));
 const express_async_handler_2 = __importDefault(require("express-async-handler"));
 const paymentService = __importStar(require("./payment.service"));
@@ -188,6 +188,24 @@ exports.getPaymentsByApplication = (0, express_async_handler_2.default)((req, re
     const limit = parseInt(req.query.limit) || 10;
     const result = yield paymentService.getPaymentsByApplication(applicationId, page, limit);
     res.json((0, response_helper_1.createResponse)(result, "Application payments fetched successfully"));
+}));
+/**
+ * Reconcile the user's payments for an application with Razorpay.
+ * POST /api/payments/sync  { applicationId }
+ */
+exports.syncPayments = (0, express_async_handler_2.default)((req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    var _a;
+    if (!req.user || !req.user._id) {
+        res.status(401).json((0, response_helper_1.createResponse)(null, "Unauthorized"));
+        return;
+    }
+    const applicationId = (_a = req.body) === null || _a === void 0 ? void 0 : _a.applicationId;
+    if (typeof applicationId !== "string" || !/^[a-f0-9]{24}$/i.test(applicationId)) {
+        res.status(400).json({ success: false, message: "Valid applicationId is required" });
+        return;
+    }
+    const result = yield paymentService.syncApplicationPayments(String(req.user._id), applicationId);
+    res.json((0, response_helper_1.createResponse)(result, "Payments synced"));
 }));
 /**
  * Razorpay Webhook handler (uses raw body to compute signature)

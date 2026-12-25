@@ -6,5 +6,6 @@ export interface IProfile extends BaseSchema {
   pancard: string,
   pancardNumber: string,
   dateOfBirth: string,
+  vehicleNumber?: string,
 
 }

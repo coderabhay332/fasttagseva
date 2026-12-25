@@ -21,6 +21,7 @@ const jsonwebtoken_1 = __importDefault(require("jsonwebtoken"));
 const config_helper_1 = require("../common/helper/config.helper");
 const email_services_1 = __importDefault(require("../common/services/email.services"));
 const cloudinary_services_1 = require("../common/services/cloudinary.services");
+const http_errors_1 = __importDefault(require("http-errors"));
 (0, config_helper_1.loadConfig)();
 const generateRefreshToken = (id, role) => {
     return jsonwebtoken_1.default.sign({ id, role }, process.env.JWT_REFRESH_SECRET, { expiresIn: "7d" });
@@ -50,11 +51,11 @@ const updateUser = (id, data) => __awaiter(void 0, void 0, void 0, function* () 
 exports.updateUser = updateUser;
 const me = (user) => __awaiter(void 0, void 0, void 0, function* () {
     if (!user || !user._id) {
-        throw new Error('User not authenticated');
+        throw (0, http_errors_1.default)(401, 'User not authenticated');
     }
     const result = yield user_schema_1.default.findById(user._id).select('-password').lean();
     if (!result) {
-        throw new Error('User not found');
+        throw (0, http_errors_1.default)(404, 'User not found');
     }
     return result;
 });
@@ -134,7 +135,7 @@ exports.refreshToken = refreshToken;
 const forgotPassword = (email) => __awaiter(void 0, void 0, void 0, function* () {
     const user = yield user_schema_1.default.findOne({ email });
     if (!user) {
-        throw new Error('User not found');
+        throw (0, http_errors_1.default)(404, 'User not found');
     }
     try {
         const resetToken = jsonwebtoken_1.default.sign({ id: user._id }, process.env.JWT_RESET_PASSWORD_SECRET, { expiresIn: '1h' });
@@ -145,40 +146,42 @@ const forgotPassword = (email) => __awaiter(void 0, void 0, void 0, function* ()
     }
     catch (error) {
         console.error("Error sending password reset email:", error);
-        throw new Error('Failed to send password reset email');
+        throw (0, http_errors_1.default)(502, 'Failed to send password reset email');
     }
 });
 exports.forgotPassword = forgotPassword;
 const resetPassword = (token, newPassword) => __awaiter(void 0, void 0, void 0, function* () {
+    let decoded;
     try {
-        const decoded = jsonwebtoken_1.default.verify(token, process.env.JWT_RESET_PASSWORD_SECRET);
-        const user = yield user_schema_1.default.findById(decoded.id);
-        if (!user) {
-            throw new Error('Invalid token or user not found');
-        }
-        user.password = newPassword;
-        yield user.save();
-        // Optionally invalidate refresh token on password reset
-        yield user_schema_1.default.findByIdAndUpdate(user._id, { refreshToken: undefined });
-        return { message: 'Password reset successful' };
+        decoded = jsonwebtoken_1.default.verify(token, process.env.JWT_RESET_PASSWORD_SECRET);
     }
     catch (error) {
-        console.error('Error resetting password:', error);
-        throw new Error('Invalid or expired token');
+        // Only a genuinely invalid/expired token should land here — keep it a 400
+        // rather than letting a downstream DB error masquerade as a bad token.
+        console.error('Invalid or expired password reset token:', error);
+        throw (0, http_errors_1.default)(400, 'Invalid or expired token');
     }
+    const user = yield user_schema_1.default.findById(decoded.id);
+    if (!user) {
+        throw (0, http_errors_1.default)(404, 'Invalid token or user not found');
+    }
+    user.password = newPassword;
+    yield user.save();
+    // Optionally invalidate refresh token on password reset
+    yield user_schema_1.default.findByIdAndUpdate(user._id, { refreshToken: undefined });
+    return { message: 'Password reset successful' };
 });
 exports.resetPassword = resetPassword;
 const uploadUserImage = (file, userId) => __awaiter(void 0, void 0, void 0, function* () {
     if (!file)
-        throw new Error("No file provided for upload");
-    const userFolder = `users/${userId}/`;
+        throw (0, http_errors_1.default)(400, "No file provided for upload");
     try {
-        const result = yield (0, cloudinary_services_1.uploadImage)(file, userFolder);
-        return { url: result };
+        const url = yield (0, cloudinary_services_1.uploadImage)(file, `users/${userId}/`);
+        return { url };
     }
     catch (error) {
-        console.error("Error uploading image:", error);
-        throw new Error('Failed to upload image');
+        console.error("Cloudinary upload failed for user image:", error);
+        throw (0, http_errors_1.default)(502, "Image upload failed. Please try again.");
     }
 });
 exports.uploadUserImage = uploadUserImage;

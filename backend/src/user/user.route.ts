@@ -6,6 +6,7 @@ import passport from "passport";
 import multer from "multer";
 
 import { roleAuth } from "../common/middleware/role-auth.middleware";
+import { catchError } from "../common/middleware/catch-error";
 const router = Router();
 const upload = multer({ 
   storage: multer.memoryStorage(),
@@ -15,11 +16,11 @@ const upload = multer({
 });
 
 router.
-  post("/create", userValidation.createUser, userController.createUser)
-  .post("/login", userValidation.login, passport.authenticate('login', { session: false }), userController.login)
+  post("/create", userValidation.createUser, catchError, userController.createUser)
+  .post("/login", userValidation.login, catchError, passport.authenticate('login', { session: false }), userController.login)
   .post("/refresh", userValidation.refreshToken, userController.refreshToken)
-  .post("/forgot-password", userValidation.forgotPassword, userController.forgotPassword)
-  .post("/reset-password", userValidation.resetPassword, userController.resetPassword)
+  .post("/forgot-password", userValidation.forgotPassword, catchError, userController.forgotPassword)
+  .post("/reset-password", userValidation.resetPassword, catchError, userController.resetPassword)
   .post("/upload-image", roleAuth(["USER", "ADMIN"]), upload.single("file"), userController.uploadImage)
   .get("/me", roleAuth(["USER", "ADMIN"]), userController.me);
 

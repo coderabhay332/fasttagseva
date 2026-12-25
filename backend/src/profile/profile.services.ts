@@ -1,6 +1,7 @@
 import { Profile } from "./profile.schema";
 import { IProfile } from "./profile.dto";
 import { uploadImage } from "../common/services/cloudinary.services";
+import createHttpError from "http-errors";
 
 export const getProfile = async (userId: string) => {
   const profile = await Profile.findOne({ userId });
@@ -22,15 +23,13 @@ export const updateProfile = async (
 };
 
 export const uploadPanimage = async (file: Express.Multer.File, userId: string) => {
-  if (!file) throw new Error("No file provided for upload");
-
-  const userFolder = `users/${userId}/`;
+  if (!file) throw createHttpError(400, "No file provided for upload");
 
   try {
-    const result: string = await uploadImage(file, userFolder);
-    return { url: result };
+    const url: string = await uploadImage(file, `users/${userId}/`);
+    return { url };
   } catch (error) {
-    console.error("Error uploading image:", error);
-    throw new Error('Failed to upload image');
+    console.error("Cloudinary upload failed for profile image:", error);
+    throw createHttpError(502, "Image upload failed. Please try again.");
   }
 }

@@ -26,8 +26,6 @@ export const createApplicationThunk = createAsyncThunk(
 		payload: {
 			serviceType?: string;
 			vehicle: string;
-			engineNumber?: string;
-			chasisNumber?: string;
 			notes?: string;
 		},
 		{ rejectWithValue }

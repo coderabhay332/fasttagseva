@@ -10,7 +10,7 @@ import Button from '../components/ui/Button';
 export default function Login() {
 	const dispatch = useAppDispatch();
 	const auth = useAppSelector(s => s.auth);
-	const [email, setEmail] = useState('');
+	const [phone, setPhone] = useState('');
 	const [password, setPassword] = useState('');
 	const location = useLocation();
 	const from = (location.state as any)?.from?.pathname || '/onboarding';
@@ -29,7 +29,7 @@ export default function Login() {
 		// race the store update and make the destination render while selectors
 		// still read a stale `accessToken`, which looked like "logged out, then
 		// logged in on the next action".
-		await dispatch(loginThunk({ email, password }));
+		await dispatch(loginThunk({ phone: phone.trim(), password }));
 	};
 
 	return (
@@ -51,14 +51,17 @@ export default function Login() {
 					<CardBody>
 						<form onSubmit={onSubmit} className="space-y-6">
 							<Input 
-								label="Email Address"
-								placeholder="Enter your email" 
-								type="email" 
-								value={email} 
-								onChange={e => setEmail(e.target.value)}
+								label="Mobile Number"
+								placeholder="Enter your 10-digit mobile number" 
+								type="tel" 
+								inputMode="numeric"
+								pattern="\d{10}"
+								title="Enter a 10-digit mobile number"
+								value={phone} 
+								onChange={e => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
 								icon={
 									<svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-										<path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 12a4 4 0 10-8 0 4 4 0 008 0zm0 0v1.5a2.5 2.5 0 005 0V12a9 9 0 10-9 9m4.5-1.206a8.959 8.959 0 01-4.5 1.207" />
+										<path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
 									</svg>
 								}
 								required
@@ -101,7 +104,7 @@ export default function Login() {
 
 				<div className="text-center mt-6">
 					<p className="text-gray-500 text-sm">
-						Don't have an account? <a href="/signup" className="text-blue-600 font-bold hover:underline">Sign up</a>
+						Don't have an account? <a href="/register" className="text-blue-600 font-bold hover:underline">Sign up</a>
 					</p>
 				</div>
 			</div>

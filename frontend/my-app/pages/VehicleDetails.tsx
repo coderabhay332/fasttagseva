@@ -1,5 +1,6 @@
 import React, 	{ useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
+import { toast } from 'sonner';
 import { useAppDispatch, useAppSelector } from '../stores';
 import { uploadFileThunk } from '../stores/slices/applicationSlice';
 import Card, { CardBody, CardHeader, CardFooter } from '../components/ui/Card';
@@ -51,6 +52,7 @@ export default function VehicleDetails() {
 	});
 
 	const [uploading, setUploading] = useState(false);
+	const [uploadError, setUploadError] = useState<string | null>(null);
 
 	const handleFileChange = (type: string) => (file: File | null) => {
 		setFiles(prev => ({ ...prev, [type]: file }));
@@ -61,22 +63,43 @@ export default function VehicleDetails() {
 		if (!id) return;
 		
 		setUploading(true);
+		setUploadError(null);
 		try {
-			const uploads: Array<Promise<any>> = [];
-			Object.entries(files).forEach(([type, file]) => {
-				if (file) {
-					uploads.push(dispatch(uploadFileThunk({ 
-						id, 
-						type: type as 'pan' | 'rc' | 'vehicle-front' | 'vehicle-side', 
-						file 
-					})) as any);
-				}
-			});
-			
-			if (uploads.length > 0) {
-				await Promise.all(uploads);
+			const pending = Object.entries(files).filter(([, file]) => file) as Array<[string, File]>;
+
+			// dispatch() on an async thunk never throws: a failed upload resolves
+			// to a rejected action. Inspect every result instead of assuming
+			// success, otherwise a failed upload silently navigates away.
+			const results = await Promise.all(
+				pending.map(async ([type, file]) => {
+					const action: any = await dispatch(uploadFileThunk({
+						id,
+						type: type as 'pan' | 'rc' | 'vehicle-front' | 'vehicle-side',
+						file,
+					}));
+					return { type, ok: !!action.type?.endsWith('/fulfilled'), message: action.payload as string | undefined };
+				})
+			);
+
+			const failed = results.filter((r) => !r.ok);
+			if (failed.length > 0) {
+				// Keep only the files that did not upload so a retry resends just those.
+				setFiles((prev) => {
+					const next = { ...prev };
+					results.filter((r) => r.ok).forEach((r) => { next[r.type] = null; });
+					return next;
+				});
+				const labels = failed
+					.map((r) => documentTypes.find((d) => d.key === r.type)?.label || r.type)
+					.join(', ');
+				const reason = failed[0].message || 'Upload failed';
+				const text = `Could not upload: ${labels}. ${reason}. Please try again.`;
+				setUploadError(text);
+				toast.error(text);
+				return; // stay on this page
 			}
-			
+
+			if (results.length > 0) toast.success('Documents uploaded successfully.');
 			navigate(`/status/${id}`);
 		} finally {
 			setUploading(false);
@@ -157,10 +180,10 @@ export default function VehicleDetails() {
 									{uploading ? 'Uploading Documents...' : 'Submit Application'}
 								</Button>
 								
-								{app.error && (
-									<div className="mt-4">
+								{(uploadError || app.error) && (
+									<div className="mt-4" role="alert">
 										<p className="text-red-600 text-sm bg-red-50 border border-red-200 rounded-lg p-3">
-											{app.error}
+											{uploadError || app.error}
 										</p>
 									</div>
 								)}

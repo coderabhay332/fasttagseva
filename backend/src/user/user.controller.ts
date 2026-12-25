@@ -57,7 +57,7 @@ export const refreshToken = asyncHandler(async (req: Request, res: Response) => 
 
 export const forgotPassword = asyncHandler(async (req: Request, res: Response) => {
   const result = await userService.forgotPassword(req.body.email);
-  res.send(createResponse(result, "Password reset email sent"));
+  res.send(createResponse(result, result.message));
 });
 
 export const resetPassword = asyncHandler(async (req: Request, res: Response) => {

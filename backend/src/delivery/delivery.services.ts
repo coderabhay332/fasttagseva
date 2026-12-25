@@ -17,6 +17,11 @@ export const getDelivery = async (userId: string) => {
 };
 
 export const updateDelivery = async (userId: string, orderId: string, deliveryAddress: DeliveryAddress, trackingNumber: string) => {
-    const delivery = await DeliverySchema.findOneAndUpdate({ userId, orderId }, { deliveryAddress, trackingNumber });
+    // `new: true` so callers receive the updated document, not the stale one.
+    const delivery = await DeliverySchema.findOneAndUpdate(
+        { userId, orderId },
+        { deliveryAddress, trackingNumber },
+        { new: true }
+    );
     return delivery;
 };

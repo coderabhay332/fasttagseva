@@ -4,6 +4,7 @@ export interface ProfileData {
   phone?: string;
   pancardNumber?: string;
   dateOfBirth?: string;
+  vehicleNumber?: string;
 }
 
 export interface ProfileResponse {
@@ -14,6 +15,7 @@ export interface ProfileResponse {
     phone?: string;
     pancardNumber?: string;
     dateOfBirth?: string;
+    vehicleNumber?: string;
     createdAt: string;
     updatedAt: string;
   };

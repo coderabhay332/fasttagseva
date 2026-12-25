@@ -13,8 +13,8 @@ const upload = multer({
 const router = Router();
 
 router 
-        .get("/me", catchError, roleAuth(["USER", "ADMIN"]), profileController.getProfile)
-        .post("/update", catchError, roleAuth(["USER", "ADMIN"]), profileValidation.updateProfile, profileController.updateProfile)
+        .get("/me", roleAuth(["USER", "ADMIN"]), profileController.getProfile)
+        .post("/update", roleAuth(["USER", "ADMIN"]), profileValidation.updateProfile, catchError, profileController.updateProfile)
         .post("/upload-image", roleAuth(["USER", "ADMIN"]), upload.single("file"), profileController.uploadImage)
         .put("/update-image", roleAuth(["USER", "ADMIN"]), upload.single("file"), profileController.uploadImage);
 

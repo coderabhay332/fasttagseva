@@ -12,6 +12,25 @@ export const SERVICE_TYPES = [
   "VRN_UPDATE",
   "E_NOTICE",
   "TAG_CLOSURE",
+  "RECHARGE_ISSUE",
+  "OTHER_SERVICE",
+] as const;
+
+// Dropdown options mirrored from fastagseva.in so both channels collect the
+// same values.
+export const VEHICLE_TYPES = [
+  "Car, Jeep, Van, Tata ACE / Similar",
+  "LCV, Bus, Truck, Lorry,Hcv",
+] as const;
+
+export const FASTAG_PROVIDERS = [
+  "IDFC",
+  "SBI",
+  "BAJAJ",
+  "AXIS",
+  "BLACKBUCK BOSS",
+  "ICICI",
+  "LIVQUICK",
 ] as const;
 
 const applicationSchema = new mongoose.Schema({
@@ -20,8 +39,10 @@ const applicationSchema = new mongoose.Schema({
   // applications created before the simplified flow existed.
   serviceType: { type: String, enum: SERVICE_TYPES, required: false },
   vehicle: { type: String, required: true },
-  // Engine/chassis are no longer collected in the simplified flow, so they are
-  // optional now. Legacy records keep whatever they already had.
+  vehicleType: { type: String, enum: VEHICLE_TYPES, required: false },
+  fastagProvider: { type: String, enum: FASTAG_PROVIDERS, required: false },
+  // Engine/chassis are no longer collected (they come from the RC). The fields
+  // stay in the schema only so legacy records keep what they already had.
   chasisNumber: { type: String, required: false },
   engineNumber: { type: String, required: false },
   // Free-text request detail (e.g. VRN to update, reason for closure).

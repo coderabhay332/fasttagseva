@@ -9,8 +9,6 @@ export default function EditApplication() {
 	const { id } = useParams();
 	const navigate = useNavigate();
 	const [vehicle, setVehicle] = useState('');
-	const [engineNumber, setEngineNumber] = useState('');
-	const [chasisNumber, setChasisNumber] = useState('');
 	const [loading, setLoading] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const [success, setSuccess] = useState<string | null>(null);
@@ -24,8 +22,6 @@ export default function EditApplication() {
 				const res = await getApplicationById(id);
 				const app = res.data?.data || res.data;
 				setVehicle(app?.vehicle || '');
-				setEngineNumber(app?.engineNumber || '');
-				setChasisNumber(app?.chasisNumber || '');
 			} catch (e: any) {
 				setError(e?.message || 'Failed to load application');
 			} finally { setLoading(false); }
@@ -39,7 +35,7 @@ export default function EditApplication() {
 		setError(null);
 		setSuccess(null);
 		try {
-			await updateApplication(id, { vehicle, engineNumber, chasisNumber });
+			await updateApplication(id, { vehicle });
 			setSuccess('Application updated');
 			setTimeout(() => navigate('/my-application'), 800);
 		} catch (e: any) {
@@ -63,8 +59,6 @@ export default function EditApplication() {
 					<CardBody>
 						<form onSubmit={onSubmit} className="space-y-6">
 							<Input label="Vehicle Number" placeholder="e.g., MH01AB1234" value={vehicle} onChange={e => setVehicle(e.target.value.toUpperCase())} required />
-							<Input label="Engine Number" placeholder="Enter engine number" value={engineNumber} onChange={e => setEngineNumber(e.target.value)} required />
-							<Input label="Chassis Number" placeholder="Enter chassis number" value={chasisNumber} onChange={e => setChasisNumber(e.target.value)} required />
 
 							<div className="flex items-center space-x-3">
 								<Button type="button" variant="outline" onClick={() => navigate('/my-application')}>Cancel</Button>

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
+import { toast } from 'sonner';
 import { useAppSelector } from '../stores';
 import { uploadPan, uploadRc, uploadVehicleFront, uploadVehicleSide } from '../services/applications';
 import { prepareImageForUpload, UploadValidationError } from '../utils/imageUpload';
@@ -105,6 +106,13 @@ export default function DocumentUpload() {
 	};
 
 	const allUploaded = Object.values(uploadState).every(state => state.uploaded);
+
+	// Confirm once, when the last required document lands.
+	useEffect(() => {
+		if (allUploaded) {
+			toast.success("Your application is complete. We will review your documents shortly.");
+		}
+	}, [allUploaded]);
 
 	return (
 		<div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 py-12">

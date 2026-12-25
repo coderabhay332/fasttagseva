@@ -20,6 +20,10 @@ function ResetPassword() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!token) return
+    if (password.length < 6) {
+      setMessage('Password must be at least 6 characters')
+      return
+    }
     if (password !== confirmPassword) {
       setMessage('Passwords do not match')
       return
@@ -30,8 +34,8 @@ function ResetPassword() {
       await resetPassword({ token, password, confirmPassword })
       setMessage('Password reset successful. Redirecting to login...')
       setTimeout(() => navigate('/login'), 1500)
-    } catch (err) {
-      setMessage('Failed to reset password. The link may have expired.')
+    } catch (err: any) {
+      setMessage(err?.message || 'Failed to reset password. The link may have expired.')
     } finally {
       setLoading(false)
     }

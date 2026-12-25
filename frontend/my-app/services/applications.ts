@@ -9,13 +9,15 @@ export type ServiceType =
 	| 'BLACKLIST_HOTLIST'
 	| 'VRN_UPDATE'
 	| 'E_NOTICE'
-	| 'TAG_CLOSURE';
+	| 'TAG_CLOSURE'
+	| 'RECHARGE_ISSUE'
+	| 'OTHER_SERVICE';
 
 export interface CreateApplicationPayload {
 	serviceType?: ServiceType;
 	vehicle: string;
-	engineNumber?: string;
-	chasisNumber?: string;
+	vehicleType?: string;
+	fastagProvider?: string;
 	notes?: string;
 }
 

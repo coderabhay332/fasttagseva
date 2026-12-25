@@ -13,13 +13,22 @@ const userSchema = new Schema<IUser>({
         type: String,
         required: true,
       },
-      email: {
+      // Login identifier is the mobile number (10 digits, no country code).
+      phone: {
         type: String,
         required: true,
         unique: true,
+        sparse: true,
+        trim: true,
       },
-      phone: {
+      // Email is optional contact info. sparse lets many users omit it
+      // without colliding on the unique index.
+      email: {
         type: String,
+        unique: true,
+        sparse: true,
+        trim: true,
+        lowercase: true,
       },
       password: {
         type: String,

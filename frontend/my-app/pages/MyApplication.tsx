@@ -11,8 +11,6 @@ import DeliveryLocationForm from '../components/DeliveryLocationForm';
 interface Application {
 	_id: string;
 	vehicle: string;
-	engineNumber: string;
-	chasisNumber: string;
 	status: string;
 	createdAt: string;
 	updatedAt: string;
@@ -191,14 +189,6 @@ export default function MyApplication() {
 											<div>
 												<h4 className="font-medium text-gray-900 mb-2">Vehicle Information</h4>
 												<div className="bg-gray-50 rounded-lg p-3 space-y-2">
-													<div className="flex justify-between">
-														<span className="text-sm text-gray-600">Engine Number:</span>
-														<span className="text-sm font-medium">{app.engineNumber}</span>
-													</div>
-													<div className="flex justify-between">
-														<span className="text-sm text-gray-600">Chassis Number:</span>
-														<span className="text-sm font-medium">{app.chasisNumber}</span>
-													</div>
 													<div className="flex justify-between">
 														<span className="text-sm text-gray-600">Created:</span>
 														<span className="text-sm font-medium">{formatDate(app.createdAt)}</span>

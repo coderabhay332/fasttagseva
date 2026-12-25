@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useAppSelector } from '../stores';
 import { getAllApplications, updateApplicationStatus } from '../services/applications';
+import { deliveryService } from '../services/delivery';
 import Card, { CardBody, CardHeader } from '../components/ui/Card';
 import Button from '../components/ui/Button';
 import StatusBadge from '../components/StatusBadge';
@@ -17,6 +18,7 @@ export default function ApplicationDetails() {
 	const [error, setError] = useState<string | null>(null);
 	const [success, setSuccess] = useState<string | null>(null);
 	const [updatingStatus, setUpdatingStatus] = useState(false);
+	const [addingDelivery, setAddingDelivery] = useState(false);
 
 	useEffect(() => {
 		// Check if user is admin
@@ -62,6 +64,41 @@ export default function ApplicationDetails() {
 
 	const handleBackToDashboard = () => {
 		navigate('/admin');
+	};
+
+	const [deliveryAddress, setDeliveryAddress] = useState({
+		pincode: '',
+		address: '',
+		houseNumber: '',
+		nearby: ''
+	});
+
+	const handleAddDelivery = async () => {
+		if (!application?._id) return;
+		if (!deliveryAddress.pincode.trim() || !deliveryAddress.address.trim()) {
+			setError('Pincode and address are required');
+			return;
+		}
+
+		setAddingDelivery(true);
+		setError(null);
+		setSuccess(null);
+		try {
+			const deliveryData = {
+				orderId: application._id,
+				deliveryAddress
+			};
+			await deliveryService.createDelivery(deliveryData);
+			setSuccess('Delivery created successfully!');
+			setDeliveryAddress({ pincode: '', address: '', houseNumber: '', nearby: '' });
+			setTimeout(() => setSuccess(null), 3000);
+		} catch (err: any) {
+			console.error('Error adding delivery:', err);
+			setError(err?.message || 'Failed to create delivery');
+			setTimeout(() => setError(null), 5000);
+		} finally {
+			setAddingDelivery(false);
+		}
 	};
 
 	const updateStatus = async (newStatus: string) => {
@@ -256,18 +293,6 @@ export default function ApplicationDetails() {
 										<label className="block text-sm font-medium text-gray-700 mb-2">Vehicle Type</label>
 										<p className="text-lg text-gray-900 bg-gray-50 p-3 rounded-lg">
 											{application.vehicle || 'Not specified'}
-										</p>
-									</div>
-									<div>
-										<label className="block text-sm font-medium text-gray-700 mb-2">Engine Number</label>
-										<p className="text-lg text-gray-900 bg-gray-50 p-3 rounded-lg font-mono">
-											{application.engineNumber || 'Not provided'}
-										</p>
-									</div>
-									<div>
-										<label className="block text-sm font-medium text-gray-700 mb-2">Chassis Number</label>
-										<p className="text-lg text-gray-900 bg-gray-50 p-3 rounded-lg font-mono">
-											{application.chasisNumber || 'Not provided'}
 										</p>
 									</div>
 									<div>
@@ -525,13 +550,84 @@ export default function ApplicationDetails() {
 					</div>
 				</div>
 
+				{/* Delivery Address Section */}
+				{application.status === 'DONE' && (
+					<Card className="shadow-elegant-lg">
+						<CardHeader>
+							<div className="flex items-center space-x-3">
+								<svg className="w-6 h-6 text-blue-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+									<path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+									<path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+								</svg>
+								<span>Delivery Address</span>
+							</div>
+						</CardHeader>
+						<CardBody>
+							<div className="space-y-4">
+								<div className="grid md:grid-cols-2 gap-4">
+									<div>
+										<label className="block text-sm font-medium text-gray-700 mb-2">Pincode</label>
+										<input
+											type="text"
+											value={deliveryAddress.pincode}
+											onChange={(e) => setDeliveryAddress({ ...deliveryAddress, pincode: e.target.value })}
+											placeholder="Enter pincode"
+											className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+										/>
+									</div>
+									<div>
+										<label className="block text-sm font-medium text-gray-700 mb-2">House/Flat Number</label>
+										<input
+											type="text"
+											value={deliveryAddress.houseNumber}
+											onChange={(e) => setDeliveryAddress({ ...deliveryAddress, houseNumber: e.target.value })}
+											placeholder="House number (optional)"
+											className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+										/>
+									</div>
+								</div>
+								<div>
+									<label className="block text-sm font-medium text-gray-700 mb-2">Address</label>
+									<textarea
+										value={deliveryAddress.address}
+										onChange={(e) => setDeliveryAddress({ ...deliveryAddress, address: e.target.value })}
+										placeholder="Enter full address"
+										rows={3}
+										className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+									/>
+								</div>
+								<div>
+									<label className="block text-sm font-medium text-gray-700 mb-2">Nearby Landmark (optional)</label>
+									<input
+										type="text"
+										value={deliveryAddress.nearby}
+										onChange={(e) => setDeliveryAddress({ ...deliveryAddress, nearby: e.target.value })}
+										placeholder="e.g., near railway station"
+										className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+									/>
+								</div>
+								<div className="flex justify-end pt-4">
+									<Button
+										variant="primary"
+										onClick={handleAddDelivery}
+										loading={addingDelivery}
+										disabled={addingDelivery}
+									>
+										Save Delivery Address
+									</Button>
+								</div>
+							</div>
+						</CardBody>
+					</Card>
+				)}
+
 				{/* Quick Actions */}
 				<div className="mt-8 bg-gray-50 border border-gray-200 rounded-xl p-6">
 					<h3 className="text-lg font-medium text-gray-900 mb-4">Quick Actions</h3>
-					<div className="grid md:grid-cols-3 gap-4">
+					<div className="grid md:grid-cols-4 gap-4">
 						{application.status === 'PENDING' && (
-							<Button 
-								variant="primary" 
+							<Button
+								variant="primary"
 								onClick={() => updateStatus('AGENT ASSIGNED')}
 								loading={updatingStatus}
 								disabled={updatingStatus}
@@ -541,8 +637,8 @@ export default function ApplicationDetails() {
 							</Button>
 						)}
 						{application.status === 'AGENT ASSIGNED' && (
-							<Button 
-								variant="primary" 
+							<Button
+								variant="primary"
 								onClick={() => updateStatus('DONE')}
 								loading={updatingStatus}
 								disabled={updatingStatus}
@@ -552,8 +648,8 @@ export default function ApplicationDetails() {
 							</Button>
 						)}
 						{application.status === 'PENDING' && (
-							<Button 
-								variant="danger" 
+							<Button
+								variant="danger"
 								onClick={() => updateStatus('REJECTED')}
 								loading={updatingStatus}
 								disabled={updatingStatus}
@@ -562,6 +658,15 @@ export default function ApplicationDetails() {
 								Reject Application
 							</Button>
 						)}
+						<Button
+							variant="secondary"
+							onClick={handleAddDelivery}
+							loading={addingDelivery}
+							disabled={addingDelivery}
+							className="w-full"
+						>
+							Add Delivery
+						</Button>
 					</div>
 				</div>
 

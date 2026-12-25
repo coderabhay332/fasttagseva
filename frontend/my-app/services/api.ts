@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { isTokenExpired } from './token';
 
 // Use environment variable for API URL, fallback to localhost for development
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
@@ -13,13 +14,16 @@ if (import.meta.env.DEV) {
 	console.log('API Base URL:', API_BASE_URL);
 }
 
-// Attach Authorization header if token exists
+// Attach Authorization header if a non-expired token exists.
 api.interceptors.request.use((config) => {
 	const stored = localStorage.getItem('auth');
 	if (stored) {
 		try {
 			const { accessToken } = JSON.parse(stored) as { accessToken?: string };
-			if (accessToken) {
+			// Only attach tokens that are still valid. Sending an expired token
+			// just earns a 401 "Invalid token" from the backend; omitting it keeps
+			// the failure mode consistent (unauthenticated) instead of confusing.
+			if (accessToken && !isTokenExpired(accessToken)) {
 				config.headers = (config.headers || {}) as any;
 				config.headers.Authorization = `Bearer ${accessToken}`;
 			}

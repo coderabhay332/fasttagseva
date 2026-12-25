@@ -36,10 +36,11 @@ Object.defineProperty(exports, "__esModule", { value: true });
 const express_1 = require("express");
 const deliveryController = __importStar(require("./delivery.controller"));
 const deliveryValidation = __importStar(require("./delivery.validation"));
+const catch_error_1 = require("../common/middleware/catch-error");
 const role_auth_middleware_1 = require("../common/middleware/role-auth.middleware");
 const router = (0, express_1.Router)();
 router
-    .post("/create", (0, role_auth_middleware_1.roleAuth)(["USER"]), deliveryValidation.deliveryValidation, deliveryController.createDelivery)
+    .post("/create", (0, role_auth_middleware_1.roleAuth)(["USER"]), deliveryValidation.deliveryValidation, catch_error_1.catchError, deliveryController.createDelivery)
     .get("/get-delivery", (0, role_auth_middleware_1.roleAuth)(["USER"]), deliveryController.getDelivery)
-    .put("/update-delivery", (0, role_auth_middleware_1.roleAuth)(["USER"]), deliveryValidation.deliveryValidation, deliveryController.updateDelivery);
+    .put("/update-delivery", (0, role_auth_middleware_1.roleAuth)(["USER"]), deliveryValidation.deliveryValidation, catch_error_1.catchError, deliveryController.updateDelivery);
 exports.default = router;

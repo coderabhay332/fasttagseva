@@ -103,9 +103,7 @@ export default function AdminDashboard() {
 				d.userId?.name?.toLowerCase().includes(searchLower) ||
 				d.userId?.email?.toLowerCase().includes(searchLower) ||
 				d.vehicle?.toLowerCase().includes(searchLower) ||
-				d._id?.toLowerCase().includes(searchLower) ||
-				d.engineNumber?.toLowerCase().includes(searchLower) ||
-				d.chasisNumber?.toLowerCase().includes(searchLower)
+				d._id?.toLowerCase().includes(searchLower)
 			);
 		}
 		
@@ -452,12 +450,6 @@ export default function AdminDashboard() {
 													Vehicle Details
 												</th>
 												<th className="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-													Engine Number
-												</th>
-												<th className="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-													Chassis Number
-												</th>
-												<th className="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
 													Status
 												</th>
 												<th className="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
@@ -505,12 +497,6 @@ export default function AdminDashboard() {
 													<td className="px-6 py-4 whitespace-nowrap">
 														<div className="text-sm font-medium text-gray-900">{row.vehicle}</div>
 														<div className="text-sm text-gray-500">ID: {row._id.slice(-8)}</div>
-													</td>
-													<td className="px-6 py-4 whitespace-nowrap">
-														<div className="text-sm text-gray-900 font-mono">{row.engineNumber}</div>
-													</td>
-													<td className="px-6 py-4 whitespace-nowrap">
-														<div className="text-sm text-gray-900 font-mono">{row.chasisNumber}</div>
 													</td>
 													<td className="px-6 py-4 whitespace-nowrap">
 														<StatusBadge status={row.status} />

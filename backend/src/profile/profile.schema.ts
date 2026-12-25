@@ -7,6 +7,8 @@ const profileSchema = new Schema<IProfile>({
     pancard: { type: String },
     pancardNumber: { type: String },
     dateOfBirth: { type: String },
+    // Customer's primary vehicle registration number (uppercase, no spaces).
+    vehicleNumber: { type: String },
 });
 
 export const Profile = model<IProfile>("Profile", profileSchema);

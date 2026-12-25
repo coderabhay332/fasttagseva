@@ -193,14 +193,6 @@ export default function AdminDeliveryView({ applications }: AdminDeliveryViewPro
                 {/* Application Details */}
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
                   <div>
-                    <span className="font-medium text-gray-700">Engine Number:</span>
-                    <p className="text-gray-900 font-mono">{app.engineNumber}</p>
-                  </div>
-                  <div>
-                    <span className="font-medium text-gray-700">Chassis Number:</span>
-                    <p className="text-gray-900 font-mono">{app.chasisNumber}</p>
-                  </div>
-                  <div>
                     <span className="font-medium text-gray-700">Application Status:</span>
                     <p className="text-gray-900">{app.status}</p>
                   </div>

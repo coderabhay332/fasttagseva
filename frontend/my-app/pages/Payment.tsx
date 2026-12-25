@@ -10,6 +10,7 @@ import { profileService } from '../services/profile';
 const BANK_PRICING: Record<string, number> = {
 	SBI: 400,
 	IDFC: 500,
+	ICICI: 400,
 	LivQuick: 400,
 	Axis: 500,
 };

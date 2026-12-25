@@ -24,7 +24,8 @@ const getDelivery = (userId) => __awaiter(void 0, void 0, void 0, function* () {
 });
 exports.getDelivery = getDelivery;
 const updateDelivery = (userId, orderId, deliveryAddress, trackingNumber) => __awaiter(void 0, void 0, void 0, function* () {
-    const delivery = yield delivery_schema_1.DeliverySchema.findOneAndUpdate({ userId, orderId }, { deliveryAddress, trackingNumber });
+    // `new: true` so callers receive the updated document, not the stale one.
+    const delivery = yield delivery_schema_1.DeliverySchema.findOneAndUpdate({ userId, orderId }, { deliveryAddress, trackingNumber }, { new: true });
     return delivery;
 });
 exports.updateDelivery = updateDelivery;

@@ -111,78 +111,40 @@ const getAllApplications = () => __awaiter(void 0, void 0, void 0, function* () 
 });
 exports.getAllApplications = getAllApplications;
 const uploadPanImage = (file, userId, id) => __awaiter(void 0, void 0, void 0, function* () {
-    if (!file)
-        throw new Error("No file provided for upload");
-    const userFolder = `users/${userId}/`;
-    try {
-        const application = yield application_schema_1.Application.findOne({ _id: id, userId });
-        if (!application)
-            throw (0, http_errors_1.default)(404, "Application not found");
-        const result = yield (0, cloudinary_services_1.uploadImage)(file, userFolder);
-        application.panImage = result;
-        yield application.save();
-        return { url: result };
-    }
-    catch (error) {
-        console.error("Error uploading image:", error);
-        throw new Error('Failed to upload image');
-    }
+    return uploadApplicationImage(file, userId, id, "panImage");
 });
 exports.uploadPanImage = uploadPanImage;
 const uploadRc = (file, userId, id) => __awaiter(void 0, void 0, void 0, function* () {
-    if (!file)
-        throw new Error("No file provided for upload");
-    const userFolder = `users/${userId}/`;
-    try {
-        const application = yield application_schema_1.Application.findOne({ _id: id, userId });
-        if (!application)
-            throw (0, http_errors_1.default)(404, "Application not found");
-        const result = yield (0, cloudinary_services_1.uploadImage)(file, userFolder);
-        application.rcImage = result;
-        yield application.save();
-        return { url: result };
-    }
-    catch (error) {
-        console.error("Error uploading image:", error);
-        throw new Error('Failed to upload image');
-    }
+    return uploadApplicationImage(file, userId, id, "rcImage");
 });
 exports.uploadRc = uploadRc;
 const uploadVehicleFront = (file, userId, id) => __awaiter(void 0, void 0, void 0, function* () {
-    if (!file)
-        throw new Error("No file provided for upload");
-    const userFolder = `users/${userId}/`;
-    try {
-        const application = yield application_schema_1.Application.findOne({ _id: id, userId });
-        if (!application)
-            throw (0, http_errors_1.default)(404, "Application not found");
-        const result = yield (0, cloudinary_services_1.uploadImage)(file, userFolder);
-        application.vehicleFrontImage = result;
-        yield application.save();
-        return { url: result };
-    }
-    catch (error) {
-        console.error("Error uploading image:", error);
-        throw new Error('Failed to upload image');
-    }
+    return uploadApplicationImage(file, userId, id, "vehicleFrontImage");
 });
 exports.uploadVehicleFront = uploadVehicleFront;
 const uploadVehicleSideImage = (file, userId, id) => __awaiter(void 0, void 0, void 0, function* () {
-    if (!file)
-        throw new Error("No file provided for upload");
-    const userFolder = `users/${userId}/`;
-    try {
-        const application = yield application_schema_1.Application.findOne({ _id: id, userId });
-        if (!application)
-            throw (0, http_errors_1.default)(404, "Application not found");
-        const result = yield (0, cloudinary_services_1.uploadImage)(file, userFolder);
-        application.vehicleSideImage = result;
-        yield application.save();
-        return { url: result };
-    }
-    catch (error) {
-        console.error("Error uploading image:", error);
-        throw new Error('Failed to upload image');
-    }
+    return uploadApplicationImage(file, userId, id, "vehicleSideImage");
 });
 exports.uploadVehicleSideImage = uploadVehicleSideImage;
+const uploadApplicationImage = (file, userId, id, field) => __awaiter(void 0, void 0, void 0, function* () {
+    if (!file)
+        throw (0, http_errors_1.default)(400, "No file provided for upload");
+    // A missing application is a real 404 and must surface as one. It is checked
+    // OUTSIDE the Cloudinary try/catch so it can never be re-wrapped as a 500.
+    const application = yield application_schema_1.Application.findOne({ _id: id, userId });
+    if (!application)
+        throw (0, http_errors_1.default)(404, "Application not found");
+    let url;
+    try {
+        url = yield (0, cloudinary_services_1.uploadImage)(file, `users/${userId}/`);
+    }
+    catch (error) {
+        // Log the real Cloudinary error for diagnosis, but report a 502 so the
+        // client knows the failure is an upstream dependency, not their request.
+        console.error(`Cloudinary upload failed for ${field}:`, error);
+        throw (0, http_errors_1.default)(502, "Image upload failed. Please try again.");
+    }
+    application[field] = url;
+    yield application.save();
+    return { url };
+});

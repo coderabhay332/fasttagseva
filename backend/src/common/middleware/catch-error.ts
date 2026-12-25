@@ -12,7 +12,9 @@ export const catchError = expressAsyncHandler(
       const data = { errors: errors.array() };
       console.log(data)
       throw createHttpError(400, {
-        message: "Validation error!",
+        // Surface the first specific problem (e.g. "Mobile number must be
+        // 10 digits") so clients can show something actionable.
+        message: errors.array()[0]?.msg || "Validation error!",
         data,
       });
     } else {

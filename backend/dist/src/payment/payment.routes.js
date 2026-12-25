@@ -58,6 +58,8 @@ router.post("/create", (0, role_auth_middleware_1.roleAuth)(["USER", "ADMIN"]), 
 paymentWebhookRouter.post("/webhook", body_parser_1.default.raw({ type: "application/json" }), paymentWebhook.verifyWebhook);
 // List payments (requires authentication)
 router.get("/list", (0, role_auth_middleware_1.roleAuth)(["USER", "ADMIN"]), paymentController.listPayments);
+// Reconcile payments for an application with Razorpay (fallback if a webhook is missed)
+router.post("/sync", (0, role_auth_middleware_1.roleAuth)(["USER", "ADMIN"]), paymentController.syncPayments);
 // Get payments by application ID (for admin panel)
 router.get("/application/:applicationId", (0, role_auth_middleware_1.roleAuth)(["ADMIN"]), paymentController.getPaymentsByApplication);
 // Get payment details (requires authentication)

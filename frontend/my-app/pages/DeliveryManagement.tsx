@@ -12,8 +12,6 @@ import { formatDate } from '../utils/dateUtils';
 interface Application {
   _id: string;
   vehicle: string;
-  engineNumber: string;
-  chasisNumber: string;
   status: string;
   createdAt: string;
   updatedAt: string;
@@ -204,14 +202,6 @@ export default function DeliveryManagement() {
                     <div className="space-y-4">
                       {/* Application Details */}
                       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
-                        <div>
-                          <span className="font-medium text-gray-700">Engine Number:</span>
-                          <p className="text-gray-900 font-mono">{app.engineNumber}</p>
-                        </div>
-                        <div>
-                          <span className="font-medium text-gray-700">Chassis Number:</span>
-                          <p className="text-gray-900 font-mono">{app.chasisNumber}</p>
-                        </div>
                         <div>
                           <span className="font-medium text-gray-700">Application Status:</span>
                           <p className="text-gray-900">{app.status}</p>

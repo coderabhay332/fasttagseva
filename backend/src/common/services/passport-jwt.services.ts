@@ -53,20 +53,20 @@ export const initPassport = () => {
     "login",
     new LocalStrategy(
       {
-        usernameField: "email",
+        usernameField: "phone",
         passwordField: "password",
       },
-      async (email, password, done) => {
+      async (phone, password, done) => {
         try {
-          const user = await userService.getUserByEmail(email, true);
+          const user = await userService.getUserByPhone(phone, true);
           if (user == null) {
-            done(createError(401, "Invalid email or password"), false);
+            done(createError(401, "Invalid mobile number or password"), false);
             return;
           }
 
           const validate = await isValidPassword(password, user.password);
           if (!validate) {
-            done(createError(401, "Invalid email or password"), false);
+            done(createError(401, "Invalid mobile number or password"), false);
             return;
           }
           const { password: _p, ...result } = user;
@@ -86,6 +86,7 @@ export const createUserTokens = (user: IUser) => {
 
   const payload = {
     _id: user._id,     
+    phone: user.phone,
     email: user.email,
     role: user.role,
   };

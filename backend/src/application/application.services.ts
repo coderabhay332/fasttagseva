@@ -5,8 +5,8 @@ import { Profile } from "../profile/profile.schema";
 interface IApplication {
   serviceType?: (typeof SERVICE_TYPES)[number];
   vehicle: string;
-  chasisNumber?: string;
-  engineNumber?: string;
+  vehicleType?: string;
+  fastagProvider?: string;
   notes?: string;
   status?: "NOT SUBMITTED" | "PENDING" | "AGENT ASSIGNED" | "REJECTED" | "DONE";
 }

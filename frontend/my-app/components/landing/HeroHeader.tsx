@@ -107,7 +107,7 @@ export default function HeroHeader() {
               Login
             </button>
             <button
-              onClick={() => navigate("/signup")}
+              onClick={() => navigate("/register")}
               className="rounded-xl border-2 border-slate-900 bg-yellow-400 px-4 py-2 text-sm font-bold text-slate-900 shadow-[3px_3px_0_0_#0F172A] transition-transform hover:-translate-y-0.5 active:translate-y-0"
             >
               Get FASTag
@@ -142,7 +142,7 @@ export default function HeroHeader() {
                 Login
               </button>
               <button
-                onClick={() => navigate("/signup")}
+                onClick={() => navigate("/register")}
                 className="rounded-xl border-2 border-slate-900 bg-yellow-400 py-2.5 font-bold text-slate-900"
               >
                 Get FASTag
