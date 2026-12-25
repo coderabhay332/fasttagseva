@@ -1,10 +1,8 @@
 {
   "version": 2,
+  "installCommand": "cd frontend/my-app && npm install",
   "buildCommand": "cd frontend/my-app && npm run build",
   "outputDirectory": "frontend/my-app/dist",
-  "env": {
-    "VITE_API_URL": "@vite_api_url"
-  },
   "rewrites": [
     {
       "source": "/(.*)",
