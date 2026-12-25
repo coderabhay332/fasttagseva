@@ -2,7 +2,6 @@
   "version": 2,
   "buildCommand": "cd frontend/my-app && npm run build",
   "outputDirectory": "frontend/my-app/dist",
-  "public": true,
   "env": {
     "VITE_API_URL": "@vite_api_url"
   },
